@@ -1,0 +1,67 @@
+# Warranty Claims Forecasting Configuration
+
+project:
+  name: warranty_claims_forecast
+  horizon_months: 12          # forecast next 12 months
+  max_vehicle_age_months: 60  # track claim decay up to 5 years
+  random_seed: 42
+
+data:
+  raw_dir: data/raw
+  processed_dir: data/processed
+  sample_dir: data/sample
+  production_file: production.csv
+  claims_file: claims.csv
+  odometer_file: odometer.csv
+
+# Synthetic data (replace with real extracts when available)
+synthetic:
+  start_fcok: "2019-01"
+  end_fcok: "2024-12"
+  claim_end: "2025-12"
+  models: ["SEDAN-A", "SUV-B", "HATCH-C", "TRUCK-D"]
+  regions: ["NORTH", "SOUTH", "EAST", "WEST"]
+  base_monthly_production: 8000
+  claim_cost_mean: 450.0
+  claim_cost_std: 280.0
+
+features:
+  target: claim_count
+  group_keys: ["fcok_month", "vehicle_model"]
+  time_col: claim_month
+  age_col: vehicle_age_months
+  categorical: ["vehicle_model", "region"]
+  numeric:
+    - production_volume
+    - vehicle_age_months
+    - avg_odometer
+    - odometer_p50
+    - odometer_p90
+    - exposure_vehicles
+    - claims_per_1000
+    - month_of_year
+    - months_since_start
+
+model:
+  lookback: 12                 # months of history for sequence models
+  batch_size: 64
+  max_epochs: 40
+  learning_rate: 0.001
+  hidden_size: 128
+  num_layers: 2
+  dropout: 0.2
+  patience: 8
+  train_ratio: 0.7
+  val_ratio: 0.15
+  test_ratio: 0.15
+
+models_to_train:
+  - lstm
+  - gru
+  - tcn
+  - nbeats
+
+outputs:
+  figures_dir: outputs/figures
+  models_dir: outputs/models
+  predictions_dir: outputs/predictions
